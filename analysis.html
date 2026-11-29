@@ -326,17 +326,6 @@ function render(){
   }
   h += `</div>`;
 
-  // 2. interaction
-  if (conds.length === 2){
-    const ss = inc.filter(s => s.c.sim && s.c.rev), e1 = ss.map(s => s.c.sim.eff), e2 = ss.map(s => s.c.rev.eff);
-    const r = S.pairedT(e1, e2); R.int = r;
-    const rg = niceRange(e1.concat(e2), 20);
-    h += `<div class="panel"><h2>האם סדר ההצגה משנה את גודל האפקט?</h2>
-      ${barsChart([{label:CNAME.sim, vals:e1, color:'var(--accent)'},{label:CNAME.rev, vals:e2, color:'var(--rev)'}],
-        {min:rg.lo, max:rg.hi, ticks:rg.t, base:0, fmt:v=>f0(v), ref:0, refLab:'אין אפקט', yLab:'אפקט התאמה (תואם פחות לא תואם, נק׳ אחוז)', aria:'אפקט התאמה לפי סדר הצגה'})}
-      <p class="stat">${pill(r.p)} אינטראקציה (התאמה × סדר הצגה): ${L(`F(1, ${r.df}) = ${f2(r.t*r.t)}, p ${fp(r.p)}`)} · הפרש באפקט ${f1(r.m)} נק׳ אחוז</p></div>`;
-  }
-
   // 3. body capture + 4. RT
   h += `<div class="grid2">`;
   const capItems = conds.map(c => ({label:CNAME[c], vals: inc.filter(s => s.c[c] && s.c[c].cap != null).map(s => s.c[c].cap), color: c==='sim'?'var(--accent)':'var(--rev)'}));
@@ -345,7 +334,12 @@ function render(){
   h += `<div class="panel"><h2>כשטועים, לאן הטעות הולכת?</h2>
     ${barsChart(capItems, {min:0, max:100, ticks:[0,25,50,75,100], fmt:v=>f0(v)+'%', ref:50, refLab:'טעות אקראית (50%)', yLab:'% מהטעויות לכיוון רגש הגוף', aria:'טעויות לכיוון הגוף'})}
     ${capTests.map((r,k) => r ? `<p class="stat">${pill(r.p)} ${CNAME[conds[k]]}: ${f0(r.m+50)}% מול 50% · ${tTxt(r)}</p>` : '').join('')}
-    <p class="muted">רק ניסיונות לא תואמים שבהם טעו: האם בחרו ברגש של הגוף או ברגש השלישי?</p></div>`;
+    <p class="muted">רק ניסיונות לא תואמים שבהם טעו: האם בחרו ברגש של הגוף או ברגש השלישי?</p>
+    <ul class="muted" style="margin:0;padding-inline-start:1.2em;display:flex;flex-direction:column;gap:4px">
+      <li><b>50%</b> (הקו המקווקו) = הטעויות מתחלקות באקראי בין שתי האפשרויות, כלומר הגוף לא מושך.</li>
+      <li><b>מעל 50%</b> = הטעויות נמשכות לרגש של הגוף. זה מה שהמחקר צופה.</li>
+      <li><b>מתחת ל-50%</b> = הטעויות הולכות דווקא לרגש השלישי (שלא הופיע בכלל), כלומר הגוף "דוחה". זה לא צפוי.</li>
+    </ul></div>`;
 
   const rtParts = conds.map(c => { const ss = inc.filter(s => s.c[c] && s.c[c].rtC != null && s.c[c].rtI != null);
     return {c, a: ss.map(s => s.c[c].rtC), b: ss.map(s => s.c[c].rtI)}; }).filter(x => x.a.length >= 3);
@@ -402,13 +396,7 @@ function conclusions(R, conds, n, all){
     ? `הטעויות לא היו אקראיות: ${f0(cap.m+50)}% מהטעויות בניסיונות הלא תואמים היו בדיוק לרגש של הגוף (מול 50% אם הגוף לא משפיע; ${tTxt(cap)}).`
     : `בכיוון הטעויות לא נמצאה משיכה מובהקת לרגש של הגוף (${f0(cap.m+50)}% מול 50%; ${tTxt(cap)}).`);
   if (conds.includes('rev')) out.push(accLine('rev'));
-  if (R.int){ const r = R.int, F = f2(r.t*r.t);
-    out.push(r.p < .05 && r.m > 0
-      ? `אפקט ההתאמה היה גדול יותר בהצגה בו-זמנית (${f1(r.ma)} נק׳) מאשר כשהגוף הופיע אחרי הפנים (${f1(r.mb)} נק׳); ${L(`F(1, ${r.df}) = ${F}, p ${fp(r.p)}`)}. זה מתיישב עם מסקנת המחקר: השילוב בין פנים לגוף חזק כשהם מופיעים יחד, ונחלש כשמפרידים ביניהם בזמן.`
-      : r.p < .05 ? `אפקט ההתאמה היה דווקא גדול יותר כשהגוף הופיע אחרי הפנים (${L(`F(1, ${r.df}) = ${F}, p ${fp(r.p)}`)}). ממצא מפתיע לעומת המחקר המקורי.`
-      : `גודל האפקט לא היה שונה באופן מובהק בין שני סדרי ההצגה (${L(`F(1, ${r.df}) = ${F}, p ${fp(r.p)}`)}).`);
-    if (R.rev.acc.p < .05 && R.rev.acc.m > 0) out.push('גם גוף שהופיע רק אחרי הפנים שינה את הדיווח על ההבעה. זה תנאי חדש שלא נבדק במחקר המקורי: ההקשר יכול לשנות את הפירוש גם בדיעבד.');
-  }
+  if (R.rev && R.rev.acc.p < .05 && R.rev.acc.m > 0) out.push('גם גוף שהופיע רק אחרי הפנים שינה את הדיווח על ההבעה. זה תנאי חדש שלא נבדק במחקר המקורי: ההקשר יכול לשנות את הפירוש גם בדיעבד.');
   const rt = R.sim && R.sim.rt;
   if (rt) out.push(rt.p < .05 && rt.m < 0
     ? `גם כשצדקו, זה עלה בזמן: תשובות נכונות היו איטיות ב-${f0(rt.mb-rt.ma)} מ״ש כשהגוף לא תאם (${tTxt(rt)}).`
