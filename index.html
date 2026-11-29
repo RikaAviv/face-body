@@ -201,11 +201,12 @@ function respond(t){
       document.querySelector('#'+id+' img').src = IMG['R_'+map[p]+'_'+t.p];
     clear(); optsEl.hidden = false;
     const t0 = performance.now();
-    const done = p => { cleanup(); res({resp:map[p], rt:Math.round(performance.now()-t0)}); };
-    const onClick = e => { const b = e.target.closest('.opt'); if (b) done(b.dataset.pos); };
-    const onKey = e => { const k = {ArrowUp:'top',ArrowLeft:'left',ArrowRight:'right'}[e.key]; if (k){ e.preventDefault(); done(k);} };
-    function cleanup(){ optsEl.hidden = true; optsEl.removeEventListener('click',onClick); window.removeEventListener('keydown',onKey); }
-    optsEl.addEventListener('click',onClick); window.addEventListener('keydown',onKey);
+    const done = p => { if (performance.now() - t0 < 150) return;   // ignore taps/keys left over from before the options appeared
+      cleanup(); res({resp:map[p], rt:Math.round(performance.now()-t0)}); };
+    const onClick = e => { const b = e.target.closest('.opt'); if (b){ e.preventDefault(); done(b.dataset.pos); } };
+    const onKey = e => { const k = {ArrowUp:'top',ArrowLeft:'left',ArrowRight:'right'}[e.key]; if (k){ e.preventDefault(); if (!e.repeat) done(k);} };
+    function cleanup(){ optsEl.hidden = true; optsEl.removeEventListener('pointerdown',onClick); window.removeEventListener('keydown',onKey); }
+    optsEl.addEventListener('pointerdown',onClick); window.addEventListener('keydown',onKey);
   });
 }
 async function runTrial(t){
