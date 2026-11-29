@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="he">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>משימת מיון פרצופים</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;800&family=Rubik:wght@500;700&display=swap">
+<style>
+:root{
+  --bg:#eef0f2; --panel:#ffffff; --fg:#1d2329; --muted:#5b6670; --line:#d5dae0;
+  --accent:#2f6f8f; --accent-fg:#ffffff; --stage:#808080;
+  --cong:#2f7d5b; --inc:#b4553a; --chance:#8a94a0; --warn:#9a6a00;
+  --f-display:"Rubik","Assistant",system-ui,sans-serif;
+  --f-body:"Assistant",system-ui,"Segoe UI",Arial,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root{
+  --bg:#15191d; --panel:#1f252b; --fg:#e8ecef; --muted:#9aa6b1; --line:#323b44;
+  --accent:#6fb3d4; --accent-fg:#0d1418; --cong:#5cc195; --inc:#e88a6c; --chance:#7d8894; --warn:#e0b04a; color-scheme:dark}}
+[hidden]{display:none!important}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:17px;line-height:1.55;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  touch-action:manipulation;-webkit-user-select:none;user-select:none}
+#app{direction:rtl;max-width:620px;margin:0 auto;padding-block:20px 32px;display:flex;flex-direction:column;gap:16px}
+h1,h2{font-family:var(--f-display);line-height:1.2;text-wrap:balance;margin:0}
+h1{font-size:1.7rem} h2{font-size:1.3rem}
+p{margin:0}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.muted{color:var(--muted);font-size:.92rem}
+.warn{color:var(--warn);font-weight:600}
+.btn{font:600 1.05rem var(--f-body);background:var(--accent);color:var(--accent-fg);border:0;border-radius:8px;padding:14px 20px;cursor:pointer}
+.btn.sec{background:transparent;color:var(--accent);border:2px solid var(--accent)}
+.btn:focus-visible,.opt:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.btn[disabled]{opacity:.5;cursor:wait}
+.grp{display:flex;gap:10px;flex-wrap:wrap}
+.grp .btn{flex:1;min-width:70px}
+.grp .btn[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+.demo{direction:ltr;display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;justify-items:center;max-width:340px;margin:0 auto}
+.demo .lab{font-size:.9rem;color:var(--muted)}
+.keys{display:inline-block;border:1px solid var(--line);border-radius:4px;padding:0 6px;font-size:.85rem}
+#stageWrap{background:var(--stage);border-radius:6px;overflow:hidden;position:relative;aspect-ratio:4/3;max-width:100%;
+  width:min(100%, calc((100vh - 90px) * 4 / 3));margin:0 auto}
+@supports (height:100dvh){#stageWrap{width:min(100%, calc((100dvh - 90px) * 4 / 3))}}
+#app.wide{max-width:900px}
+#cv{width:100%;height:100%;display:block}
+#opts{position:absolute;inset:0;direction:ltr;display:grid;grid-template-columns:1fr 1fr 1fr;grid-template-rows:1fr 1fr;padding:3% 4%;gap:2%}
+.opt{border:0;padding:0;background:none;cursor:pointer;display:flex;align-items:center;justify-content:center;min-width:0;min-height:0}
+.opt img{max-height:100%;max-width:100%;border-radius:4px;display:block}
+.opt:active img{outline:3px solid #fff}
+#oTop{grid-column:2;grid-row:1} #oLeft{grid-column:1;grid-row:2;transform:translateX(30%)} #oRight{grid-column:3;grid-row:2;transform:translateX(-30%)}
+#prog{height:4px;background:var(--line);border-radius:2px;overflow:hidden}
+#progBar{height:100%;width:0;background:var(--accent);transition:width .2s}
+#fb{min-height:1.6em;text-align:center;font-weight:600}
+.chart{width:100%;height:auto;display:block}
+.chart text{fill:var(--fg);font-family:var(--f-body)}
+.chart .ax{stroke:var(--line)} .chart .ch{stroke:var(--chance);stroke-dasharray:4 4}
+#saveBox{border:2px dashed var(--accent);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:8px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+td,th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right}
+@media (prefers-reduced-motion:reduce){#progBar{transition:none}}
+</style>
+</head>
+<body>
+<div id="app">
+  <section id="vIntro" class="panel">
+    <h1>משימת מיון פרצופים</h1>
+    <p>מיד תראו תמונות של אנשים במגוון סיטואציות. כל תמונה מופיעה לשבריר שנייה.</p>
+    <p><b>המשימה:</b> לזהות את <b>הבעת הפנים</b> של האדם שראיתם, ולבחור מבין שלוש תמונות של אדם אחר את הפנים עם אותה הבעה. ענו מהר ובדיוק ככל האפשר.</p>
+    <div class="demo" aria-hidden="true">
+      <span></span><span class="lab">⬆ למעלה</span><span></span>
+      <span class="lab">⬅ שמאלה</span><span></span><span class="lab">ימינה ➡</span>
+    </div>
+    <p class="muted">בטלפון: הקישו על התמונה. במחשב: אפשר גם בחצים <span class="keys">↑</span> <span class="keys">←</span> <span class="keys">→</span>. אורך המשימה: כ-<span id="durTxt">4</span> דקות. כדאי להחזיק את הטלפון לאורך ולהגביר בהירות.</p>
+    <div id="grpWrap" hidden>
+      <p style="margin-bottom:8px"><b>באיזו קבוצת תרגול אתם?</b></p>
+      <div class="grp" id="grpBtns"></div>
+    </div>
+    <p id="grpShown" class="muted" hidden></p>
+    <p id="testMode" class="warn" hidden>מצב בדיקה: לא הוגדרה כתובת שמירה, הנתונים לא יישמרו.</p>
+    <button id="startBtn" class="btn" disabled>טוען תמונות…</button>
+  </section>
+
+  <section id="vTask" hidden>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <div id="prog"><div id="progBar"></div></div>
+      <div id="stageWrap">
+        <canvas id="cv" width="512" height="384"></canvas>
+        <div id="opts" hidden>
+          <button class="opt" id="oTop" data-pos="top"><img alt="אפשרות למעלה"></button>
+          <button class="opt" id="oLeft" data-pos="left"><img alt="אפשרות שמאלה"></button>
+          <button class="opt" id="oRight" data-pos="right"><img alt="אפשרות ימינה"></button>
+        </div>
+      </div>
+      <div id="fb"></div>
+    </div>
+  </section>
+
+  <section id="vReady" class="panel" hidden>
+    <h2>סיימתם את האימון</h2>
+    <p>עכשיו מתחיל הניסוי עצמו, בלי משוב. זכרו: לזהות את הבעת <b>הפנים</b>, מהר ובדיוק.</p>
+    <button id="goBtn" class="btn">התחלה</button>
+  </section>
+
+  <section id="vRes" hidden style="display:flex;flex-direction:column;gap:16px">
+    <div id="saveBox">
+      <b id="saveMsg">שומר את התוצאות…</b>
+      <button id="retryBtn" class="btn sec" hidden>לנסות לשמור שוב</button>
+      <button id="csvBtn" class="btn sec" hidden>הורדת קובץ התוצאות (CSV)</button>
+      <p id="csvHint" class="muted" hidden>אם המתרגלת ביקשה, שלחו לה את הקובץ.</p>
+    </div>
+    <div class="panel">
+      <h2>התוצאות שלך</h2>
+      <div id="resCharts"></div>
+      <p class="muted">קו מקווקו = ניחוש אקראי (33%). "תואם" = הגוף הביע את אותו רגש כמו הפנים. "לא תואם" = הגוף הביע רגש אחר.</p>
+    </div>
+    <div class="panel" id="detail"></div>
+  </section>
+</div>
+
+<script src="config.js"></script>
+<script src="stimuli.js"></script>
+<script>
+(function(){
+'use strict';
+const CFG = window.TASK_CONFIG || {};
+const ENDPOINT = (CFG.endpoint || '').trim();
+const qs = new URLSearchParams(location.search);
+// default: simultaneous + reversed (face -> body). ?mode=sim (or #sim-only) = simultaneous only.
+const SIM_ONLY = qs.get('mode') === 'sim' || location.hash.replace('#','') === 'sim-only';
+const CONDS = SIM_ONLY ? ['sim'] : ['sim','rev'];
+const REPS = 4;   // per face x body cell, per condition: 9 cells x 4 = 36 trials
+const T = {iti:500, stim:300, mask:300, fix:300};
+const EMO = ['Dis','Fea','Sad'];
+const HEB = {Dis:'גועל', Fea:'פחד', Sad:'עצב'};
+const CNAME = {sim:'פנים וגוף יחד', rev:'פנים ואז גוף'};
+const SID = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now())+Math.random().toString(16).slice(2)).slice(0,18);
+document.getElementById('durTxt').textContent = SIM_ONLY ? '2' : '4';
+if (!ENDPOINT) document.getElementById('testMode').hidden = false;
+
+// ---- group ----
+let group = (qs.get('g') || '').trim().slice(0,20);
+const startBtn = document.getElementById('startBtn');
+let loaded = false;
+function refreshStart(){ startBtn.disabled = !(loaded && group); if (loaded) startBtn.textContent = group ? 'התחלת אימון (3 ניסיונות)' : 'בחרו קבוצה כדי להתחיל'; }
+if (group){ const g = document.getElementById('grpShown'); g.hidden = false; g.textContent = 'קבוצה ' + group; }
+else {
+  document.getElementById('grpWrap').hidden = false;
+  const box = document.getElementById('grpBtns');
+  (CFG.groups || ['1','2','3']).forEach(name => {
+    const b = document.createElement('button'); b.className = 'btn sec'; b.type = 'button';
+    b.textContent = 'קבוצה ' + name; b.setAttribute('aria-pressed','false');
+    b.addEventListener('click', () => { group = String(name); box.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false')); refreshStart(); });
+    box.appendChild(b);
+  });
+}
+
+// ---- preload ----
+const pic = {};
+Promise.all(Object.keys(IMG).map(k => { const im = new Image(); im.src = IMG[k]; pic[k] = im;
+  return (im.decode ? im.decode() : new Promise(r => im.onload = r)).catch(()=>{}); }))
+  .then(() => { loaded = true; refreshStart(); });
+
+// ---- helpers ----
+const shuffle = a => { for (let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; };
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+const optsEl = document.getElementById('opts'), fb = document.getElementById('fb'), bar = document.getElementById('progBar');
+function clear(){ ctx.fillStyle='#808080'; ctx.fillRect(0,0,512,384); }
+function draw(k){ clear(); ctx.drawImage(pic[k],0,0,512,384); }
+function fix(){ clear(); ctx.fillStyle='#000'; ctx.font='bold 44px Arial'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText('+',256,192); }
+const frame = () => new Promise(r => requestAnimationFrame(r));
+async function hold(ms){ await frame(); const t0 = performance.now(); while (performance.now() - t0 < ms - 8) await frame(); }
+const pad = n => String(n).padStart(2,'0');
+const show = id => { ['vIntro','vTask','vReady','vRes'].forEach(v => document.getElementById(v).hidden = (v !== id));
+  document.getElementById('app').classList.toggle('wide', id === 'vTask'); window.scrollTo(0,0); };
+
+// ---- trial lists ----
+function buildMain(){
+  const list = [];
+  for (const c of CONDS) for (const f of EMO) for (const b of EMO){
+    const idx = shuffle([1,2,3,4,5,6,7,8,9,10]);
+    for (let r=0;r<REPS;r++) list.push({cond:c, face:f, body:b, i:idx[r]});
+  }
+  shuffle(list);
+  const ps = []; while (ps.length < list.length) ps.push(...shuffle(Array.from({length:27},(_,i)=>i+1)));
+  list.forEach((t,n) => t.p = ps[n]);
+  return list;
+}
+const practice = [
+  {cond:'sim', face:'Dis', body:'Dis', i:1, p:30},
+  {cond:'sim', face:'Sad', body:'Sad', i:1, p:29},
+  {cond:'sim', face:'Fea', body:'Fea', i:4, p:28}
+];
+
+function respond(t){
+  return new Promise(res => {
+    const pos = shuffle(['top','left','right']);
+    const map = {}; EMO.forEach((e,k) => map[pos[k]] = e);
+    for (const [p,id] of [['top','oTop'],['left','oLeft'],['right','oRight']])
+      document.querySelector('#'+id+' img').src = IMG['R_'+map[p]+'_'+t.p];
+    clear(); optsEl.hidden = false;
+    const t0 = performance.now();
+    const done = p => { cleanup(); res({resp:map[p], rt:Math.round(performance.now()-t0)}); };
+    const onClick = e => { const b = e.target.closest('.opt'); if (b) done(b.dataset.pos); };
+    const onKey = e => { const k = {ArrowUp:'top',ArrowLeft:'left',ArrowRight:'right'}[e.key]; if (k){ e.preventDefault(); done(k);} };
+    function cleanup(){ optsEl.hidden = true; optsEl.removeEventListener('click',onClick); window.removeEventListener('keydown',onKey); }
+    optsEl.addEventListener('click',onClick); window.addEventListener('keydown',onKey);
+  });
+}
+async function runTrial(t){
+  clear(); await hold(T.iti);
+  if (t.cond === 'sim'){ draw('C_'+t.face+'_'+t.body+'_'+pad(t.i)); await hold(T.stim); }
+  else { draw('F_'+t.face+'_'+pad(t.i)); await hold(T.stim); draw('B_'+t.body); await hold(T.stim); }
+  draw('MASK'); await hold(T.mask);
+  fix(); await hold(T.fix);
+  const r = await respond(t);
+  return Object.assign({}, t, r, {correct: r.resp === t.face, bodyChoice: r.resp === t.body});
+}
+
+// ---- flow ----
+let data = [];
+startBtn.addEventListener('click', async () => {
+  show('vTask');
+  for (const t of practice){
+    const r = await runTrial(t);
+    fb.textContent = r.correct ? 'נכון ✓' : 'לא נכון: הבעת הפנים הייתה ' + HEB[t.face];
+    await hold(1100); fb.textContent = '';
+  }
+  show('vReady');
+});
+document.getElementById('goBtn').addEventListener('click', async () => {
+  show('vTask');
+  const list = buildMain();
+  for (let n=0;n<list.length;n++){
+    bar.style.width = (100*n/list.length)+'%';
+    const r = await runTrial(list[n]); r.n = n+1; data.push(r);
+  }
+  bar.style.width = '100%';
+  results();
+  if (CFG.studentCsv || !ENDPOINT){ csvBtn.hidden = false; document.getElementById('csvHint').hidden = false; }
+  save();
+});
+
+// ---- saving ----
+function payload(){
+  const device = /Mobi|Android|iPhone/i.test(navigator.userAgent) ? 'mobile' : 'desktop';
+  return {group, sid:SID, mode: SIM_ONLY ? 'sim' : 'sim+rev', device,
+    trials: data.map(t => ({n:t.n, cond:t.cond, face:t.face, body:t.body, resp:t.resp, correct:t.correct?1:0, bodyChoice:t.bodyChoice?1:0, rt:t.rt}))};
+}
+const saveMsg = document.getElementById('saveMsg'), retryBtn = document.getElementById('retryBtn');
+async function save(){
+  const body = JSON.stringify(payload());
+  try { localStorage.setItem('fbt_'+SID, body); } catch(e){}
+  if (!ENDPOINT){ saveMsg.textContent = 'מצב בדיקה: התוצאות לא נשלחו (לא הוגדרה כתובת שמירה).'; return; }
+  retryBtn.hidden = true; saveMsg.textContent = 'שומר את התוצאות…';
+  try {
+    const r = await fetch(ENDPOINT, {method:'POST', body});   // text/plain: no CORS preflight
+    const j = await r.json();
+    if (j.ok){ saveMsg.textContent = 'התוצאות נשמרו ✓ תודה!'; return; }
+    throw new Error(j.error || 'server');
+  } catch (e) {
+    try {   // fallback when the response can't be read; the analysis removes duplicates
+      await fetch(ENDPOINT, {method:'POST', body, mode:'no-cors'});
+      saveMsg.textContent = 'התוצאות נשלחו ✓ תודה!';
+    } catch (e2) {
+      saveMsg.textContent = 'השמירה נכשלה. בדקו חיבור לאינטרנט ולחצו לנסות שוב.';
+      retryBtn.hidden = false;
+    }
+  }
+}
+retryBtn.addEventListener('click', save);
+
+// ---- CSV copy for the student (same columns as the Google Sheet, so analysis.html can read it) ----
+function csvText(){
+  const p = payload(), now = new Date().toISOString();
+  const head = ['received','group','sid','mode','device','n','cond','face','body','congruent','resp','correct','bodyChoice','rt'];
+  const q = v => /[",\n]/.test(String(v)) ? '"'+String(v).replace(/"/g,'""')+'"' : v;
+  return [head.join(',')].concat(p.trials.map(t => [now,p.group,p.sid,p.mode,p.device,t.n,t.cond,t.face,t.body,t.face===t.body?1:0,t.resp,t.correct,t.bodyChoice,t.rt].map(q).join(','))).join('\n');
+}
+const csvBtn = document.getElementById('csvBtn');
+csvBtn.addEventListener('click', () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['﻿'+csvText()], {type:'text/csv'}));
+  a.download = 'face_body_group' + group + '_' + SID.slice(0,6) + '.csv';
+  document.body.appendChild(a); a.click(); a.remove();
+});
+
+// ---- personal results ----
+const pct = a => a.length ? Math.round(100*a.filter(x=>x).length/a.length) : 0;
+function stats(c){
+  const d = data.filter(t => t.cond === c);
+  const cg = d.filter(t => t.face === t.body), ic = d.filter(t => t.face !== t.body);
+  const err = ic.filter(t => !t.correct);
+  return { cong: pct(cg.map(t=>t.correct)), inc: pct(ic.map(t=>t.correct)),
+           cap: err.length ? pct(err.map(t=>t.bodyChoice)) : null, nC: cg.length, nI: ic.length };
+}
+function chartSVG(s, title){
+  const W=320,H=210,x0=40,y0=170,h=140;
+  const y = v => y0 - h*v/100;
+  const b = (x,v,col,lab) => `<rect x="${x}" y="${y(v)}" width="70" height="${h*v/100}" fill="${col}" rx="3"/>
+    <text x="${x+35}" y="${y(v)-6}" text-anchor="middle" font-weight="700" font-size="16">${v}%</text>
+    <text x="${x+35}" y="${y0+20}" text-anchor="middle" font-size="14">${lab}</text>`;
+  let ticks = ''; for (const v of [0,50,100]) ticks += `<text x="${x0-6}" y="${y(v)+4}" text-anchor="end" font-size="11">${v}</text>`;
+  return `<figure style="margin:0"><figcaption style="font-weight:600;margin-bottom:4px">${title}</figcaption>
+  <svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${title}: תואם ${s.cong}%, לא תואם ${s.inc}%">
+    <line class="ax" x1="${x0}" y1="${y0}" x2="${W-10}" y2="${y0}"/>${ticks}
+    ${b(80,s.cong,'var(--cong)','תואם')}${b(190,s.inc,'var(--inc)','לא תואם')}
+    <line class="ch" x1="${x0}" x2="${W-10}" y1="${y(33.3)}" y2="${y(33.3)}"/>
+  </svg></figure>`;
+}
+function results(){
+  show('vRes');
+  const S = {}; CONDS.forEach(c => S[c] = stats(c));
+  document.getElementById('resCharts').innerHTML = CONDS.map(c => chartSVG(S[c], CNAME[c])).join('');
+  let d = '<h2>עוד קצת פירוט</h2><table><tr><th>תנאי</th><th>תואם</th><th>לא תואם</th><th>הפרש</th><th>טעויות לכיוון הגוף*</th></tr>';
+  CONDS.forEach(c => d += `<tr><td>${CNAME[c]}</td><td>${S[c].cong}%</td><td>${S[c].inc}%</td><td>${S[c].cong-S[c].inc}</td><td>${S[c].cap===null?'אין טעויות':S[c].cap+'%'}</td></tr>`);
+  d += '</table><p class="muted">* מתוך הטעויות בניסיונות הלא-תואמים: כמה פעמים בחרתם את הרגש של <b>הגוף</b> (ולא את הרגש השלישי). אם הגוף לא משפיע, מצפים ל-50%.</p>';
+  d += `<p class="muted">מספר ניסיונות לכל תנאי: ${S.sim.nC} תואמים, ${S.sim.nI} לא תואמים.</p>`;
+  document.getElementById('detail').innerHTML = d;
+}
+})();
+</script>
+</body>
+</html>

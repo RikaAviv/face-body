@@ -1,0 +1,444 @@
+<!doctype html>
+<html lang="he">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>תוצאות פנים וגוף</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;800&family=Rubik:wght@500;700&display=swap">
+<style>
+/* Layout: projector-first single column; a quiet control strip, then one figure per question with its test and a plain-language line */
+:root{
+  --bg:#f3f4f6; --panel:#ffffff; --fg:#1b2026; --muted:#5d6874; --line:#d9dde3; --grid:#eceef1;
+  --accent:#2f6f8f; --accent-fg:#fff; --cong:#2f7d5b; --inc:#b4553a; --rev:#7a5ea8; --chance:#8a94a0;
+  --sig:#2f7d5b; --ns:#8a94a0; --warn:#9a6a00; --dot:rgba(27,32,38,.28);
+  --f-display:"Rubik","Assistant",system-ui,sans-serif; --f-body:"Assistant",system-ui,"Segoe UI",Arial,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root{
+  --bg:#14181c; --panel:#1d2329; --fg:#e9edf0; --muted:#9ba7b2; --line:#313a43; --grid:#262e35;
+  --accent:#6fb3d4; --accent-fg:#0d1418; --cong:#5cc195; --inc:#e88a6c; --rev:#ad93dc; --chance:#7d8894;
+  --sig:#5cc195; --ns:#7d8894; --warn:#e0b04a; --dot:rgba(233,237,240,.3); color-scheme:dark}}
+[hidden]{display:none!important}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:18px;line-height:1.55;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+#app{direction:rtl;max-width:1100px;margin:0 auto;padding-block:20px 48px;display:flex;flex-direction:column;gap:18px}
+h1,h2,h3{font-family:var(--f-display);margin:0;line-height:1.2;text-wrap:balance}
+h1{font-size:1.9rem} h2{font-size:1.35rem} h3{font-size:1.1rem}
+p{margin:0}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px 20px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.muted{color:var(--muted);font-size:.92rem}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:end}
+.row > *{min-width:0}
+label{display:flex;flex-direction:column;gap:4px;font-size:.9rem;color:var(--muted)}
+input[type=text],input[type=password]{font:inherit;font-size:.95rem;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);min-width:0;width:100%}
+.btn{font:600 1rem var(--f-body);background:var(--accent);color:var(--accent-fg);border:0;border-radius:8px;padding:10px 16px;cursor:pointer;white-space:nowrap}
+.btn.sec{background:transparent;color:var(--accent);border:2px solid var(--accent)}
+.btn:focus-visible,.tab:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+details summary{cursor:pointer;font-weight:600}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+.tab{font:600 1.05rem var(--f-body);padding:10px 18px;border-radius:8px;border:2px solid var(--line);background:var(--panel);color:var(--fg);cursor:pointer}
+.tab[aria-selected="true"]{border-color:var(--accent);background:var(--accent);color:var(--accent-fg)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.kpi{display:flex;flex-direction:column;gap:2px}
+.kpi b{font-family:var(--f-display);font-size:2rem;font-variant-numeric:tabular-nums;line-height:1.1}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:18px}
+svg.chart{width:100%;height:auto;display:block;direction:ltr}
+svg.chart text{fill:var(--fg);font-family:var(--f-body)}
+bdi{unicode-bidi:isolate;white-space:nowrap}
+.stat{font-variant-numeric:tabular-nums;font-size:.98rem;direction:rtl}
+.pill{display:inline-block;padding:1px 10px;border-radius:999px;font-size:.85rem;font-weight:700;color:var(--accent-fg)}
+.pill.sig{background:var(--sig)} .pill.ns{background:var(--ns)}
+#concl{border:2px solid var(--accent)}
+#concl ul{margin:0;padding-inline-start:1.2em;display:flex;flex-direction:column;gap:10px}
+.banner{background:var(--warn);color:#fff;padding:8px 14px;border-radius:8px;font-weight:700}
+#status{min-height:1.4em}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:.95rem}
+td,th{padding:6px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="row" style="justify-content:space-between">
+    <div><h1>תוצאות משימת פנים וגוף</h1><p class="muted">ניתוח קבוצתי · מבוסס על Lecker, Shoval, Aviezer &amp; Eitam (2017)</p></div>
+  </header>
+
+  <details class="panel" id="setup" open>
+    <summary>טעינת נתונים</summary>
+    <div class="row">
+      <label style="flex:3 1 320px">כתובת ה-Web App (/exec)<input type="text" id="url" dir="ltr" autocomplete="off"></label>
+      <label style="flex:1 1 160px">מפתח (SECRET)<input type="password" id="key" dir="ltr" autocomplete="off"></label>
+      <button class="btn" id="loadBtn" type="button">טעינה</button>
+      <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="auto"> רענון אוטומטי כל 15 שניות</label>
+    </div>
+    <div class="row">
+      <label style="flex:1 1 280px">או: קובץ CSV שיוצא מהגיליון (לשונית trials), אפשר כמה קבצים<input type="file" id="file" accept=".csv,text/csv" multiple></label>
+      <button class="btn sec" id="demoBtn" type="button">נתוני דמו</button>
+      <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="excl" checked> להוציא נבדקים עם דיוק כללי מתחת ל-40%</label>
+    </div>
+    <p id="status" class="muted"></p>
+  </details>
+
+  <div id="demoBanner" class="banner" hidden>נתוני דמו מדומים, לא נתונים אמיתיים</div>
+  <div class="tabs" id="tabs" role="tablist"></div>
+  <div id="out" style="display:flex;flex-direction:column;gap:18px"></div>
+</div>
+
+<script src="config.js" onerror="window.TASK_CONFIG={}"></script>
+<script id="statslib">
+// ---------- statistics (validated against scipy.stats) ----------
+const S = {};
+S.mean = a => a.reduce((s,x)=>s+x,0)/a.length;
+S.sd = a => { const m=S.mean(a); return Math.sqrt(a.reduce((s,x)=>s+(x-m)**2,0)/(a.length-1)); };
+S.median = a => { const b=[...a].sort((x,y)=>x-y), n=b.length; return n%2 ? b[(n-1)/2] : (b[n/2-1]+b[n/2])/2; };
+S.lgamma = x => { const g=[76.18009172947146,-86.50532032941677,24.01409824083091,-1.231739572450155,0.1208650973866179e-2,-0.5395239384953e-5];
+  let y=x, t=x+5.5; t-=(x+0.5)*Math.log(t); let s=1.000000000190015; for (const c of g) s+=c/++y; return -t+Math.log(2.5066282746310005*s/x); };
+S.betacf = (a,b,x) => { const MAXIT=300, EPS=3e-14, FP=1e-300; let qab=a+b, qap=a+1, qam=a-1, c=1, d=1-qab*x/qap;
+  if (Math.abs(d)<FP) d=FP; d=1/d; let h=d;
+  for (let m=1;m<=MAXIT;m++){ const m2=2*m; let aa=m*(b-m)*x/((qam+m2)*(a+m2));
+    d=1+aa*d; if(Math.abs(d)<FP)d=FP; c=1+aa/c; if(Math.abs(c)<FP)c=FP; d=1/d; h*=d*c;
+    aa=-(a+m)*(qab+m)*x/((a+m2)*(qap+m2)); d=1+aa*d; if(Math.abs(d)<FP)d=FP; c=1+aa/c; if(Math.abs(c)<FP)c=FP; d=1/d;
+    const del=d*c; h*=del; if (Math.abs(del-1)<EPS) break; } return h; };
+S.ibeta = (x,a,b) => { if (x<=0) return 0; if (x>=1) return 1;
+  const bt=Math.exp(S.lgamma(a+b)-S.lgamma(a)-S.lgamma(b)+a*Math.log(x)+b*Math.log(1-x));
+  return x<(a+1)/(a+b+2) ? bt*S.betacf(a,b,x)/a : 1-bt*S.betacf(b,a,1-x)/b; };
+S.pT = (t,df) => S.ibeta(df/(df+t*t), df/2, 0.5);              // two-tailed
+S.pF = (F,d1,d2) => S.ibeta(d2/(d2+d1*F), d2/2, d1/2);
+S.tcrit = df => { let lo=0, hi=1000; for (let i=0;i<200;i++){ const m=(lo+hi)/2; if (S.pT(m,df)>0.05) lo=m; else hi=m; } return (lo+hi)/2; };
+S.ci = a => a.length<2 ? [NaN,NaN] : (h => [S.mean(a)-h, S.mean(a)+h])(S.tcrit(a.length-1)*S.sd(a)/Math.sqrt(a.length));
+S.oneT = (a,mu=0) => { const n=a.length, d=a.map(x=>x-mu), m=S.mean(d), sd=S.sd(d); const t=m/(sd/Math.sqrt(n));
+  return {n, df:n-1, m, t, p:S.pT(t,n-1), d: m/sd}; };
+S.pairedT = (a,b) => { const r=S.oneT(a.map((x,i)=>x-b[i])); return Object.assign(r,{ma:S.mean(a), mb:S.mean(b)}); };
+S.anova1 = groups => { const all=groups.flat(), gm=S.mean(all), k=groups.length, N=all.length;
+  const ssb=groups.reduce((s,g)=>s+g.length*(S.mean(g)-gm)**2,0), ssw=groups.reduce((s,g)=>s+g.reduce((q,x)=>q+(x-S.mean(g))**2,0),0);
+  const d1=k-1, d2=N-k, F=(ssb/d1)/(ssw/d2); return {F, d1, d2, p:S.pF(F,d1,d2), eta2: ssb/(ssb+ssw)}; };
+</script>
+<script>
+(function(){
+'use strict';
+const CFG = window.TASK_CONFIG || {};
+const $ = id => document.getElementById(id);
+const CNAME = {sim:'פנים וגוף יחד', rev:'פנים ואז גוף'};
+const ORIG = {cong:65.7, inc:37.6};   // Lecker et al., Exp. 2, simultaneous (lecture slide 18)
+const RT_MIN = 200, RT_MAX = 5000;
+
+// ---------- settings memory ----------
+const mem = { get(k){ try { return localStorage.getItem('fbA_'+k) || ''; } catch(e){ return ''; } },
+              set(k,v){ try { localStorage.setItem('fbA_'+k, v); } catch(e){} } };
+$('url').value = mem.get('url') || CFG.endpoint || '';
+$('key').value = mem.get('key');
+
+let trials = [], isDemo = false, view = null, timer = null;
+const status = t => $('status').textContent = t;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// ---------- loading ----------
+function fromRows(head, rows){
+  const ix = {}; head.forEach((h,i) => ix[String(h).trim()] = i);
+  const need = ['group','sid','cond','face','body','resp','rt'];
+  for (const k of need) if (!(k in ix)) throw new Error('חסרה עמודה: ' + k);
+  return rows.filter(r => r && r.length > 1).map(r => ({
+    group: String(r[ix.group]).trim(), sid: String(r[ix.sid]).trim(), device: ix.device!=null ? String(r[ix.device]) : '',
+    n: Number(r[ix.n]), cond: String(r[ix.cond]).trim(), face: String(r[ix.face]).trim(), body: String(r[ix.body]).trim(),
+    resp: String(r[ix.resp]).trim(), rt: Number(r[ix.rt]) }));
+}
+function setData(t, demo){
+  const seen = new Set(), out = [];          // drop duplicate submissions (same student + trial number)
+  for (const x of t){ const k = x.sid+'|'+x.cond+'|'+x.n; if (seen.has(k)) continue; seen.add(k);
+    x.cong = x.face === x.body; x.correct = x.resp === x.face; x.bodyChoice = x.resp === x.body; out.push(x); }
+  trials = out; isDemo = demo; $('demoBanner').hidden = !demo;
+  render();
+}
+async function loadRemote(){
+  const url = $('url').value.trim(), key = $('key').value.trim();
+  if (!url || !key){ status('צריך כתובת ומפתח.'); return; }
+  mem.set('url', url); mem.set('key', key);
+  status('טוען…');
+  try {
+    const r = await fetch(url + (url.includes('?') ? '&' : '?') + 'key=' + encodeURIComponent(key) + '&t=' + Date.now());
+    const j = await r.json();
+    if (!j.ok) throw new Error(j.error === 'bad key' ? 'המפתח שגוי' : j.error);
+    setData(fromRows(j.head, j.rows), false);
+    status('נטען ' + new Date().toLocaleTimeString('he-IL') + ' · ' + j.rows.length + ' שורות');
+  } catch (e) { status('הטעינה נכשלה: ' + e.message); }
+}
+function parseCSV(text){
+  const rows = []; let row = [], f = '', q = false;
+  for (let i=0;i<text.length;i++){ const c = text[i];
+    if (q){ if (c === '"'){ if (text[i+1] === '"'){ f += '"'; i++; } else q = false; } else f += c; }
+    else if (c === '"') q = true; else if (c === ','){ row.push(f); f = ''; }
+    else if (c === '\n' || c === '\r'){ if (c === '\r' && text[i+1] === '\n') i++; row.push(f); rows.push(row); row = []; f = ''; }
+    else f += c; }
+  if (f || row.length){ row.push(f); rows.push(row); }
+  return rows;
+}
+$('file').addEventListener('change', async e => {
+  try { let all = [];
+    for (const file of e.target.files){ const rows = parseCSV((await file.text()).replace(/^﻿/,'')); all = all.concat(fromRows(rows[0], rows.slice(1))); }
+    setData(all, false); status('נטענו ' + all.length + ' שורות מקובץ');
+  } catch (err) { status('הקובץ לא נקרא: ' + err.message); }
+});
+$('loadBtn').addEventListener('click', loadRemote);
+$('auto').addEventListener('change', e => { clearInterval(timer); if (e.target.checked) timer = setInterval(loadRemote, 15000); });
+$('excl').addEventListener('change', render);
+$('demoBtn').addEventListener('click', () => { setData(demoData(), true); status('נתוני דמו (מדומים)'); });
+
+function demoData(){
+  const out = [], E = ['Dis','Fea','Sad'];
+  const rnd = () => Math.random(), gauss = () => Math.sqrt(-2*Math.log(rnd()))*Math.cos(2*Math.PI*rnd());
+  for (const g of ['1','2','3']) for (let s=0;s<22+Math.floor(rnd()*8);s++){
+    const sid = 'demo'+g+'_'+s, skill = gauss()*0.08, susc = 0.22 + gauss()*0.1, base = 520 + gauss()*90; let n = 0;
+    for (const cond of ['sim','rev']) for (const f of E) for (const b of E) for (let r=0;r<4;r++){
+      n++; const cong = f === b;
+      let pc = (cond==='sim' ? (cong ? .70 : .70 - susc) : (cong ? .64 : .64 - susc*0.25)) + skill;
+      pc = Math.min(.97, Math.max(.2, pc));
+      let resp = f;
+      if (rnd() > pc){ const others = E.filter(x => x !== f); resp = (!cong && rnd() < (cond==='sim' ? .75 : .58)) ? b : others[Math.floor(rnd()*2)]; }
+      const rt = Math.round(Math.exp(Math.log(base + (cong ? 0 : (cond==='sim' ? 70 : 20))) + gauss()*0.35) + 250);
+      out.push({group:g, sid, device:'demo', n, cond, face:f, body:b, resp, rt});
+    }
+  }
+  return out;
+}
+
+// ---------- per-student summary ----------
+function summarize(){
+  const by = new Map();
+  for (const t of trials){ if (!by.has(t.sid)) by.set(t.sid, []); by.get(t.sid).push(t); }
+  const subs = [];
+  for (const [sid, ts] of by){
+    const s = {sid, group: ts[0].group, device: ts[0].device, nT: ts.length, acc: 100*ts.filter(t=>t.correct).length/ts.length, c:{}};
+    for (const cond of ['sim','rev']){
+      const d = ts.filter(t => t.cond === cond); if (d.length < 18) continue;
+      const C = d.filter(t => t.cong), I = d.filter(t => !t.cong), err = I.filter(t => !t.correct);
+      const rtOk = a => a.filter(t => t.correct && t.rt >= RT_MIN && t.rt <= RT_MAX).map(t => t.rt);
+      const rc = rtOk(C), ri = rtOk(I);
+      s.c[cond] = { accC: 100*C.filter(t=>t.correct).length/C.length, accI: 100*I.filter(t=>t.correct).length/I.length,
+        cap: err.length ? 100*err.filter(t=>t.bodyChoice).length/err.length : null,
+        rtC: rc.length >= 3 ? S.median(rc) : null, rtI: ri.length >= 3 ? S.median(ri) : null };
+      s.c[cond].eff = s.c[cond].accC - s.c[cond].accI;
+    }
+    s.excluded = $('excl').checked && s.acc < 40;
+    subs.push(s);
+  }
+  return subs;
+}
+
+// ---------- formatting ----------
+const f1 = x => (Math.round(x*10)/10).toFixed(1);
+const f0 = x => String(Math.round(x));
+const fp = p => p < .001 ? '< .001' : '= ' + p.toFixed(3).replace(/^0/,'');
+const f2 = x => x.toFixed(2);
+const pill = p => `<span class="pill ${p<.05?'sig':'ns'}">${p<.05?'מובהק':'לא מובהק'}</span>`;
+const L = x => `<bdi dir="ltr">${x}</bdi>`;
+const tTxt = r => L(`t(${r.df}) = ${f2(r.t)}, p ${fp(r.p)}, d<sub>z</sub> = ${f2(r.d)}`);
+
+// ---------- charts (SVG, one scale per chart) ----------
+function axisY(x0, y, vals, fmt, W){
+  return vals.map(v => `<line x1="${x0}" x2="${W-10}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/>
+    <text x="${x0-8}" y="${y(v)+5}" text-anchor="end" font-size="14">${fmt(v)}</text>`).join('');
+}
+function pairedChart(a, b, opt){
+  const W=560, H=360, x0=64, top=24, bot=300, labs=opt.labels, cols=opt.colors;
+  const lo=opt.min, hi=opt.max, y = v => bot - (bot-top)*(v-lo)/(hi-lo);
+  const xs=[x0+120, x0+330], bw=110;
+  let s = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opt.aria)}">`;
+  s += axisY(x0, y, opt.ticks, opt.fmt, W);
+  if (opt.ref != null) s += `<line x1="${x0}" x2="${W-10}" y1="${y(opt.ref)}" y2="${y(opt.ref)}" stroke="var(--chance)" stroke-dasharray="6 5" stroke-width="2"/>
+     <text x="${W-12}" y="${y(opt.ref)-6}" text-anchor="end" font-size="13" fill="var(--muted)">${esc(opt.refLab)}</text>`;
+  [a,b].forEach((arr,k) => { if (!arr.length) return; const m=S.mean(arr), c=S.ci(arr);
+    s += `<rect x="${xs[k]-bw/2}" y="${Math.min(y(m),y(lo))}" width="${bw}" height="${Math.abs(y(lo)-y(m))}" fill="${cols[k]}" opacity=".85" rx="3"/>`;
+    if (isFinite(c[0])) s += `<line x1="${xs[k]}" x2="${xs[k]}" y1="${y(Math.max(lo,c[0]))}" y2="${y(Math.min(hi,c[1]))}" stroke="var(--fg)" stroke-width="2.5"/>
+      <line x1="${xs[k]-12}" x2="${xs[k]+12}" y1="${y(Math.min(hi,c[1]))}" y2="${y(Math.min(hi,c[1]))}" stroke="var(--fg)" stroke-width="2.5"/>
+      <line x1="${xs[k]-12}" x2="${xs[k]+12}" y1="${y(Math.max(lo,c[0]))}" y2="${y(Math.max(lo,c[0]))}" stroke="var(--fg)" stroke-width="2.5"/>`;
+    s += `<text x="${xs[k]-bw/2-8}" y="${y(m)+5}" text-anchor="end" font-size="17" font-weight="700">${opt.fmt(m)}</text>`;
+    s += `<text x="${xs[k]}" y="${bot+26}" text-anchor="middle" font-size="16">${esc(labs[k])}</text>`;
+  });
+  const clamp = v => y(Math.max(lo, Math.min(hi, v)));
+  a.forEach((v,i) => { const j = (i%7-3)*3;
+    s += `<line x1="${xs[0]+30+j}" x2="${xs[1]-30+j}" y1="${clamp(v)}" y2="${clamp(b[i])}" stroke="var(--dot)" stroke-width="1.3"/>
+          <circle cx="${xs[0]+30+j}" cy="${clamp(v)}" r="3.5" fill="var(--dot)"/><circle cx="${xs[1]-30+j}" cy="${clamp(b[i])}" r="3.5" fill="var(--dot)"/>`; });
+  if (opt.orig) opt.orig.forEach((v,k) => { s += `<path d="M${xs[k]+bw/2+4} ${y(v)} l12 -7 v14 z" fill="var(--fg)"/>`; });
+  s += `<text x="16" y="${(top+bot)/2}" transform="rotate(-90 16 ${(top+bot)/2})" text-anchor="middle" font-size="14" fill="var(--muted)">${esc(opt.yLab)}</text>`;
+  return s + '</svg>';
+}
+function barsChart(items, opt){            // items: [{label, vals, color}]
+  const W=560, H=340, x0=64, top=24, bot=280, n=items.length, slot=(W-x0-20)/n, bw=Math.min(110, slot*.55);
+  const lo=opt.min, hi=opt.max, y = v => bot - (bot-top)*(v-lo)/(hi-lo), clamp = v => Math.max(lo, Math.min(hi, v));
+  let s = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opt.aria)}">` + axisY(x0, y, opt.ticks, opt.fmt, W);
+  if (opt.ref != null) s += `<line x1="${x0}" x2="${W-10}" y1="${y(opt.ref)}" y2="${y(opt.ref)}" stroke="var(--chance)" stroke-dasharray="6 5" stroke-width="2"/>
+     <text x="${W-12}" y="${y(opt.ref)-6}" text-anchor="end" font-size="13" fill="var(--muted)">${esc(opt.refLab)}</text>`;
+  items.forEach((it,k) => { const cx = x0 + slot*(k+.5); if (!it.vals.length) return;
+    const m = S.mean(it.vals), c = S.ci(it.vals), base = y(clamp(opt.base ?? lo));
+    s += `<rect x="${cx-bw/2}" y="${Math.min(base,y(clamp(m)))}" width="${bw}" height="${Math.abs(base-y(clamp(m)))}" fill="${it.color}" opacity=".85" rx="3"/>`;
+    it.vals.forEach((v,i) => s += `<circle cx="${cx-bw/2+8+((i*37)%Math.max(1,bw-16))}" cy="${y(clamp(v))}" r="3.5" fill="var(--dot)"/>`);
+    if (isFinite(c[0])) s += `<line x1="${cx}" x2="${cx}" y1="${y(clamp(c[0]))}" y2="${y(clamp(c[1]))}" stroke="var(--fg)" stroke-width="2.5"/>
+      <line x1="${cx-12}" x2="${cx+12}" y1="${y(clamp(c[0]))}" y2="${y(clamp(c[0]))}" stroke="var(--fg)" stroke-width="2.5"/>
+      <line x1="${cx-12}" x2="${cx+12}" y1="${y(clamp(c[1]))}" y2="${y(clamp(c[1]))}" stroke="var(--fg)" stroke-width="2.5"/>`;
+    s += `<text x="${cx+bw/2+6}" y="${y(clamp(m))+5}" font-size="17" font-weight="700">${opt.fmt(m)}</text>`;
+    s += `<text x="${cx}" y="${bot+24}" text-anchor="middle" font-size="15">${esc(it.label)}</text>`;
+    s += `<text x="${cx}" y="${bot+44}" text-anchor="middle" font-size="13" fill="var(--muted)">n = ${it.vals.length}</text>`;
+  });
+  s += `<text x="16" y="${(top+bot)/2}" transform="rotate(-90 16 ${(top+bot)/2})" text-anchor="middle" font-size="14" fill="var(--muted)">${esc(opt.yLab)}</text>`;
+  return s + '</svg>';
+}
+const niceRange = (vals, step) => { const mn = Math.min(0, ...vals), mx = Math.max(0, ...vals);
+  const lo = Math.floor(mn/step)*step, hi = Math.ceil(mx/step)*step || step; const t=[]; for (let v=lo; v<=hi+1e-9; v+=step) t.push(v); return {lo, hi, t}; };
+
+// ---------- render ----------
+function render(){
+  const subs = summarize();
+  const groups = [...new Set(subs.map(s => s.group))].sort((a,b) => a.localeCompare(b,'he',{numeric:true}));
+  const tabs = groups.map(g => ({id:'g:'+g, label:'קבוצה '+g})).concat(groups.length > 1 ? [{id:'all', label:'כל הקבוצות'}] : []);
+  if (!tabs.find(t => t.id === view)) view = tabs.length ? tabs[0].id : null;
+  $('tabs').innerHTML = '';
+  tabs.forEach(t => { const b = document.createElement('button'); b.className='tab'; b.type='button'; b.setAttribute('role','tab');
+    b.setAttribute('aria-selected', t.id === view ? 'true':'false'); b.textContent = t.label;
+    b.addEventListener('click', () => { view = t.id; render(); }); $('tabs').appendChild(b); });
+  if (!view){ $('out').innerHTML = `<div class="panel"><h2>עדיין אין נתונים</h2><p>הכניסי כתובת ומפתח ולחצי "טעינה", טעני קובץ CSV, או לחצי "נתוני דמו" כדי לראות איך זה ייראה.</p></div>`; return; }
+  const inView = subs.filter(s => view === 'all' || 'g:'+s.group === view);
+  const inc = inView.filter(s => !s.excluded), nEx = inView.length - inc.length;
+  const conds = ['sim','rev'].filter(c => inc.some(s => s.c[c]));
+  let h = '';
+
+  h += `<div class="panel"><div class="kpis">
+    <div class="kpi"><span class="muted">נבדקים בניתוח</span><b>${inc.length}</b></div>
+    <div class="kpi"><span class="muted">הוצאו (דיוק &lt; 40%)</span><b>${nEx}</b></div>
+    <div class="kpi"><span class="muted">ניסיונות לנבדק</span><b>${inc.length ? f0(S.median(inc.map(s=>s.nT))) : '–'}</b></div>
+    <div class="kpi"><span class="muted">דיוק כללי ממוצע</span><b>${inc.length ? f0(S.mean(inc.map(s=>s.acc)))+'%' : '–'}</b></div>
+  </div></div>`;
+
+  const concl = [];
+  const R = {};
+  if (inc.length < 3){ $('out').innerHTML = h + `<div class="panel"><p>צריך לפחות 3 נבדקים כדי להריץ מבחנים.</p></div>`; return; }
+
+  // 1. accuracy per condition
+  h += `<div class="grid2">`;
+  for (const c of conds){
+    const ss = inc.filter(s => s.c[c]), a = ss.map(s => s.c[c].accC), b = ss.map(s => s.c[c].accI);
+    const r = S.pairedT(a,b); R[c] = {acc:r, n:ss.length};
+    h += `<div class="panel"><h2>דיוק: ${CNAME[c]}</h2>
+      ${pairedChart(a, b, {min:0, max:100, ticks:[0,20,40,60,80,100], fmt:v=>f0(v)+'%', labels:['גוף תואם','גוף לא תואם'], colors:['var(--cong)','var(--inc)'],
+        ref:33.3, refLab:'ניחוש (33%)', yLab:'דיוק בזיהוי הבעת הפנים', aria:'דיוק '+CNAME[c], orig: c==='sim' ? [ORIG.cong, ORIG.inc] : null})}
+      <p class="stat">${pill(r.p)} אפקט התאמה: ${f1(r.m)} נקודות אחוז · ${tTxt(r)}</p>
+      <p class="muted">עמודה = ממוצע, קו שחור = רווח סמך 95%, כל זוג נקודות מחוברות = סטודנט/ית אחד/ת.${c==='sim' ? ' משולש = המחקר המקורי (ניסוי 2: 65.7% מול 37.6%).' : ''}</p></div>`;
+  }
+  h += `</div>`;
+
+  // 2. interaction
+  if (conds.length === 2){
+    const ss = inc.filter(s => s.c.sim && s.c.rev), e1 = ss.map(s => s.c.sim.eff), e2 = ss.map(s => s.c.rev.eff);
+    const r = S.pairedT(e1, e2); R.int = r;
+    const rg = niceRange(e1.concat(e2), 20);
+    h += `<div class="panel"><h2>האם סדר ההצגה משנה את גודל האפקט?</h2>
+      ${barsChart([{label:CNAME.sim, vals:e1, color:'var(--accent)'},{label:CNAME.rev, vals:e2, color:'var(--rev)'}],
+        {min:rg.lo, max:rg.hi, ticks:rg.t, base:0, fmt:v=>f0(v), ref:0, refLab:'אין אפקט', yLab:'אפקט התאמה (תואם פחות לא תואם, נק׳ אחוז)', aria:'אפקט התאמה לפי סדר הצגה'})}
+      <p class="stat">${pill(r.p)} אינטראקציה (התאמה × סדר הצגה): ${L(`F(1, ${r.df}) = ${f2(r.t*r.t)}, p ${fp(r.p)}`)} · הפרש באפקט ${f1(r.m)} נק׳ אחוז</p></div>`;
+  }
+
+  // 3. body capture + 4. RT
+  h += `<div class="grid2">`;
+  const capItems = conds.map(c => ({label:CNAME[c], vals: inc.filter(s => s.c[c] && s.c[c].cap != null).map(s => s.c[c].cap), color: c==='sim'?'var(--accent)':'var(--rev)'}));
+  const capTests = capItems.map(it => it.vals.length >= 3 ? S.oneT(it.vals, 50) : null);
+  conds.forEach((c,k) => R[c].cap = capTests[k]);
+  h += `<div class="panel"><h2>כשטועים, לאן הטעות הולכת?</h2>
+    ${barsChart(capItems, {min:0, max:100, ticks:[0,25,50,75,100], fmt:v=>f0(v)+'%', ref:50, refLab:'טעות אקראית (50%)', yLab:'% מהטעויות לכיוון רגש הגוף', aria:'טעויות לכיוון הגוף'})}
+    ${capTests.map((r,k) => r ? `<p class="stat">${pill(r.p)} ${CNAME[conds[k]]}: ${f0(r.m+50)}% מול 50% · ${tTxt(r)}</p>` : '').join('')}
+    <p class="muted">רק ניסיונות לא תואמים שבהם טעו: האם בחרו ברגש של הגוף או ברגש השלישי?</p></div>`;
+
+  const rtParts = conds.map(c => { const ss = inc.filter(s => s.c[c] && s.c[c].rtC != null && s.c[c].rtI != null);
+    return {c, a: ss.map(s => s.c[c].rtC), b: ss.map(s => s.c[c].rtI)}; }).filter(x => x.a.length >= 3);
+  let rtH = '';
+  for (const x of rtParts){
+    const r = S.pairedT(x.a, x.b); R[x.c].rt = r;
+    const mx = Math.ceil(Math.max(...x.a, ...x.b)/250)*250; const t=[]; for (let v=0; v<=mx; v+=250) t.push(v);
+    rtH += `<h3>${CNAME[x.c]}</h3>${pairedChart(x.a, x.b, {min:0, max:mx, ticks:t, fmt:v=>f0(v), labels:['גוף תואם','גוף לא תואם'], colors:['var(--cong)','var(--inc)'], yLab:'זמן תגובה חציוני (מ״ש)', aria:'זמן תגובה '+CNAME[x.c]})}
+      <p class="stat">${pill(r.p)} הפרש ${f0(r.mb - r.ma)} מ״ש · ${tTxt(r)}</p>`;
+  }
+  h += `<div class="panel"><h2>זמן תגובה (תשובות נכונות)</h2>${rtH || '<p>אין מספיק נתונים.</p>'}
+    <p class="muted">חציון לכל נבדק, רק תשובות נכונות בין ${RT_MIN} ל-${RT_MAX} מ״ש. מדד נוסף שלא דווח בשקפים של ההרצאה (שם נמדד דיוק).</p></div>`;
+  h += `</div>`;
+
+  // 5. groups (all view)
+  if (view === 'all'){
+    let gh = '<div class="panel"><h2>השוואה בין הקבוצות</h2><div class="grid2">';
+    for (const c of conds){
+      const items = groups.map(g => ({label:'קבוצה '+g, vals: inc.filter(s => s.group === g && s.c[c]).map(s => s.c[c].eff), color: c==='sim'?'var(--accent)':'var(--rev)'})).filter(it => it.vals.length);
+      const rg = niceRange(items.flatMap(it => it.vals), 20);
+      let test = '';
+      if (items.length > 1 && items.every(it => it.vals.length >= 2)){ const a = S.anova1(items.map(it => it.vals)); R[c].grp = a;
+        test = `<p class="stat">${pill(a.p)} ANOVA בין הקבוצות: ${L(`${L(`F(${a.d1}, ${a.d2}) = ${f2(a.F)}, p ${fp(a.p)}`)}, η² = ${f2(a.eta2)}`)}</p>`; }
+      gh += `<div><h3>אפקט התאמה · ${CNAME[c]}</h3>${barsChart(items, {min:rg.lo, max:rg.hi, ticks:rg.t, base:0, fmt:v=>f0(v), ref:0, refLab:'אין אפקט', yLab:'אפקט התאמה (נק׳ אחוז)', aria:'אפקט לפי קבוצה'})}${test}</div>`;
+    }
+    gh += '</div><div class="tablewrap"><table><tr><th>קבוצה</th><th>n</th>' + conds.map(c => `<th>${CNAME[c]}: תואם</th><th>לא תואם</th>`).join('') + '</tr>';
+    for (const g of groups){ const ss = inc.filter(s => s.group === g);
+      gh += `<tr><td>${esc(g)}</td><td>${ss.length}</td>` + conds.map(c => { const q = ss.filter(s => s.c[c]); return q.length ? `<td>${f1(S.mean(q.map(s=>s.c[c].accC)))}%</td><td>${f1(S.mean(q.map(s=>s.c[c].accI)))}%</td>` : '<td>–</td><td>–</td>'; }).join('') + '</tr>'; }
+    gh += '</table></div></div>';
+    h += gh;
+  }
+
+  // 6. conclusions
+  h += `<div class="panel" id="concl"><h2>מה מצאנו?</h2><ul>${conclusions(R, conds, inc.length, view === 'all').map(x => `<li>${x}</li>`).join('')}</ul></div>`;
+
+  // 7. export
+  h += `<div class="panel"><div class="row"><button class="btn sec" id="exS" type="button">הורדת סיכום לפי נבדק (CSV ל-JASP)</button>
+        <button class="btn sec" id="exT" type="button">הורדת כל הניסיונות (CSV)</button></div>
+        <p class="muted">הסיכום כולל את כל הקבוצות ועמודת excluded, כך שאפשר להעביר אותו למרצה.</p></div>`;
+  $('out').innerHTML = h;
+  $('exS').addEventListener('click', () => download('face_body_subjects.csv', subjectsCSV(subs)));
+  $('exT').addEventListener('click', () => download('face_body_trials.csv', trialsCSV()));
+}
+
+function conclusions(R, conds, n, all){
+  const out = [];
+  const accLine = (c) => { const r = R[c].acc, nm = c==='sim' ? 'כשהפנים והגוף הוצגו יחד' : 'כשהפנים הוצגו לפני הגוף';
+    if (r.p < .05 && r.m > 0) return `<b>${nm}</b>, הגוף השפיע על זיהוי הבעת הפנים: הדיוק ירד מ-${f0(r.ma)}% כשהגוף תאם ל-${f0(r.mb)}% כשלא תאם (${tTxt(r)}). הגוף לא היה רלוונטי למשימה, ובכל זאת "נכנס" לשיפוט.`;
+    if (r.p < .05) return `<b>${nm}</b>, הדיוק היה דווקא גבוה יותר כשהגוף לא תאם (${f0(r.ma)}% מול ${f0(r.mb)}%, ${tTxt(r)}). כיוון לא צפוי, כדאי לבדוק את הנתונים.`;
+    return `<b>${nm}</b> לא נמצא הבדל מובהק בין גוף תואם ללא תואם (${f0(r.ma)}% מול ${f0(r.mb)}%, ${tTxt(r)}). היעדר עדות לאפקט אינו עדות להיעדר אפקט${n < 20 ? ', במיוחד במדגם קטן' : ''}.`; };
+  if (conds.includes('sim')){ out.push(accLine('sim')); out.push(`במחקר המקורי (ניסוי 2, הצגה בו-זמנית): 65.7% מול 37.6%. ${R.sim.acc.p < .05 && R.sim.acc.m > 0 ? 'הכיתה שחזרה את הממצא.' : 'בכיתה האפקט לא שוחזר באופן מובהק.'}`); }
+  const cap = R.sim && R.sim.cap;
+  if (cap) out.push(cap.p < .05 && cap.m > 0
+    ? `הטעויות לא היו אקראיות: ${f0(cap.m+50)}% מהטעויות בניסיונות הלא תואמים היו בדיוק לרגש של הגוף (מול 50% אם הגוף לא משפיע; ${tTxt(cap)}).`
+    : `בכיוון הטעויות לא נמצאה משיכה מובהקת לרגש של הגוף (${f0(cap.m+50)}% מול 50%; ${tTxt(cap)}).`);
+  if (conds.includes('rev')) out.push(accLine('rev'));
+  if (R.int){ const r = R.int, F = f2(r.t*r.t);
+    out.push(r.p < .05 && r.m > 0
+      ? `אפקט ההתאמה היה גדול יותר בהצגה בו-זמנית (${f1(r.ma)} נק׳) מאשר כשהגוף הופיע אחרי הפנים (${f1(r.mb)} נק׳); ${L(`F(1, ${r.df}) = ${F}, p ${fp(r.p)}`)}. זה מתיישב עם מסקנת המחקר: השילוב בין פנים לגוף חזק כשהם מופיעים יחד, ונחלש כשמפרידים ביניהם בזמן.`
+      : r.p < .05 ? `אפקט ההתאמה היה דווקא גדול יותר כשהגוף הופיע אחרי הפנים (${L(`F(1, ${r.df}) = ${F}, p ${fp(r.p)}`)}). ממצא מפתיע לעומת המחקר המקורי.`
+      : `גודל האפקט לא היה שונה באופן מובהק בין שני סדרי ההצגה (${L(`F(1, ${r.df}) = ${F}, p ${fp(r.p)}`)}).`);
+    if (R.rev.acc.p < .05 && R.rev.acc.m > 0) out.push('גם גוף שהופיע רק אחרי הפנים שינה את הדיווח על ההבעה. זה תנאי חדש שלא נבדק במחקר המקורי: ההקשר יכול לשנות את הפירוש גם בדיעבד.');
+  }
+  const rt = R.sim && R.sim.rt;
+  if (rt) out.push(rt.p < .05 && rt.m < 0
+    ? `גם כשצדקו, זה עלה בזמן: תשובות נכונות היו איטיות ב-${f0(rt.mb-rt.ma)} מ״ש כשהגוף לא תאם (${tTxt(rt)}).`
+    : `בזמני התגובה (תשובות נכונות) לא נמצא הבדל מובהק בין גוף תואם ללא תואם (${f0(rt.ma)} מול ${f0(rt.mb)} מ״ש, ${tTxt(rt)}).`);
+  if (all && R.sim && R.sim.grp){ const a = R.sim.grp;
+    out.push(a.p < .05 ? `גודל האפקט שונה בין הקבוצות (${L(`F(${a.d1}, ${a.d2}) = ${f2(a.F)}, p ${fp(a.p)}`)}).` : `האפקט דומה בין הקבוצות (${L(`F(${a.d1}, ${a.d2}) = ${f2(a.F)}, p ${fp(a.p)}`)}), ולכן סביר לאחד אותן לניתוח אחד.`); }
+  if (R.sim && R.sim.acc.p < .05 && R.sim.acc.m > 0) out.push('<b>שורה תחתונה:</b> אנחנו לא "קוראים" פנים בבידוד. ההקשר נכנס לתפיסה מהר ואוטומטית, גם כשמבקשים מאיתנו לשפוט רק את הפנים.');
+  return out;
+}
+
+// ---------- export ----------
+function download(name, text){ const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿'+text], {type:'text/csv'})); a.download = name; document.body.appendChild(a); a.click(); a.remove(); }
+function subjectsCSV(subs){
+  const r = v => v == null ? '' : (Math.round(v*100)/100);
+  const head = ['group','sid','device','n_trials','acc_all','excluded'];
+  for (const c of ['sim','rev']) head.push(c+'_acc_cong', c+'_acc_inc', c+'_effect', c+'_err_to_body', c+'_rt_cong', c+'_rt_inc');
+  const lines = [head.join(',')];
+  for (const s of subs){ const row = [s.group, s.sid, s.device, s.nT, r(s.acc), s.excluded ? 1 : 0];
+    for (const c of ['sim','rev']){ const q = s.c[c] || {}; row.push(r(q.accC), r(q.accI), r(q.eff), r(q.cap), r(q.rtC), r(q.rtI)); }
+    lines.push(row.map(v => /[",\n]/.test(String(v)) ? '"'+String(v).replace(/"/g,'""')+'"' : v).join(',')); }
+  return lines.join('\n');
+}
+function trialsCSV(){
+  const head = ['group','sid','device','n','cond','face','body','congruent','resp','correct','bodyChoice','rt'];
+  return [head.join(',')].concat(trials.map(t => [t.group,t.sid,t.device,t.n,t.cond,t.face,t.body,t.cong?1:0,t.resp,t.correct?1:0,t.bodyChoice?1:0,t.rt].join(','))).join('\n');
+}
+
+render();
+if ($('url').value && $('key').value) loadRemote();
+})();
+</script>
+</body>
+</html>
